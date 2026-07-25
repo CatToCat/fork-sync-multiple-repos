@@ -12,12 +12,36 @@ jobs:
   update_external_airflow_fork:
     runs-on: ubuntu-latest
     steps:
-      - uses: TobKed/github-forks-sync-action@master
-        with:
-          github_token: ${{ secrets.GH_PERSONAL_ACCESS_TOKEN }} # 令牌
-          upstream_repository: OrekiYuta/orekiyuta.github.io  # 上游仓库
-          target_repository: CatToCat/orekiyuta.github.io  # 你要推送的仓库
-          upstream_branch: master  # 默认是拉取上游仓库的master分支
-          target_branch: master  # 默认推送到你的仓库master分支
-          force: true  # 是否强制推送
-          tags: true  # 确定是否使用-tags
+      - name: Sync repo
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_PERSONAL_ACCESS_TOKEN }} # 令牌
+          UPSTREAM_REPOSITORY: OrekiYuta/orekiyuta.github.io     # 上游仓库
+          TARGET_REPOSITORY: CatToCat/orekiyuta.github.io        # 你要推送的仓库
+          UPSTREAM_BRANCH: master  # 默认拉取上游仓库的 master 分支
+          TARGET_BRANCH: master    # 默认推送到你的仓库 master 分支
+          FORCE: "true"            # 是否强制推送
+          TAGS: "true"             # 是否使用 --tags
+        run: |
+          set -e
+
+          echo "Synchronizing repository ${TARGET_REPOSITORY}:${TARGET_BRANCH} with ${UPSTREAM_REPOSITORY}:${UPSTREAM_BRANCH}"
+
+          [ -z "${GITHUB_TOKEN}" ] && { echo 'Missing "github_token".' 1>&2; exit 1; }
+          [ -z "${UPSTREAM_REPOSITORY}" ] && { echo 'Missing "upstream_repository".' 1>&2; exit 1; }
+
+          _FORCE_OPTION=''
+          [ "${FORCE}" = "true" ] && _FORCE_OPTION='--force'
+
+          _TAGS=''
+          [ "${TAGS}" = "true" ] && _TAGS='--follow-tags --tags'
+
+          upstream_repo="https://${GITHUB_ACTOR}:${GITHUB_TOKEN}@github.com/${UPSTREAM_REPOSITORY}.git"
+          upstream_dir="${UPSTREAM_REPOSITORY##*/}"
+          target_repo="https://${GITHUB_ACTOR}:${GITHUB_TOKEN}@github.com/${TARGET_REPOSITORY}.git"
+
+          git clone "${upstream_repo}" -b "${UPSTREAM_BRANCH}" --single-branch "${upstream_dir}"
+          cd "${upstream_dir}"
+          # shellcheck disable=SC2086
+          git push $_FORCE_OPTION $_TAGS "${target_repo}" "${UPSTREAM_BRANCH}:${TARGET_BRANCH}"
+          cd ..
+          rm -rf "${upstream_dir}"

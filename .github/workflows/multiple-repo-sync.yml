@@ -33,12 +33,35 @@ jobs:
 
     steps:
       - name: Sync repo
-        uses: CatToCat/github-forks-sync-action@master
-        with:
-          github_token: ${{ secrets.GH_PERSONAL_ACCESS_TOKEN }}
-          upstream_repository: ${{ matrix.repo.upstream }}
-          target_repository: ${{ matrix.repo.target }}
-          upstream_branch: ${{ matrix.repo.upstream_branch }}
-          target_branch: ${{ matrix.repo.target_branch }}
-          force: true
-          tags: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_PERSONAL_ACCESS_TOKEN }}
+          UPSTREAM_REPOSITORY: ${{ matrix.repo.upstream }}
+          TARGET_REPOSITORY: ${{ matrix.repo.target }}
+          UPSTREAM_BRANCH: ${{ matrix.repo.upstream_branch }}
+          TARGET_BRANCH: ${{ matrix.repo.target_branch }}
+          FORCE: "true"
+          TAGS: "true"
+        run: |
+          set -e
+
+          echo "Synchronizing repository ${TARGET_REPOSITORY}:${TARGET_BRANCH} with ${UPSTREAM_REPOSITORY}:${UPSTREAM_BRANCH}"
+
+          [ -z "${GITHUB_TOKEN}" ] && { echo 'Missing "github_token".' 1>&2; exit 1; }
+          [ -z "${UPSTREAM_REPOSITORY}" ] && { echo 'Missing "upstream_repository".' 1>&2; exit 1; }
+
+          _FORCE_OPTION=''
+          [ "${FORCE}" = "true" ] && _FORCE_OPTION='--force'
+
+          _TAGS=''
+          [ "${TAGS}" = "true" ] && _TAGS='--follow-tags --tags'
+
+          upstream_repo="https://${GITHUB_ACTOR}:${GITHUB_TOKEN}@github.com/${UPSTREAM_REPOSITORY}.git"
+          upstream_dir="${UPSTREAM_REPOSITORY##*/}"
+          target_repo="https://${GITHUB_ACTOR}:${GITHUB_TOKEN}@github.com/${TARGET_REPOSITORY}.git"
+
+          git clone "${upstream_repo}" -b "${UPSTREAM_BRANCH}" --single-branch "${upstream_dir}"
+          cd "${upstream_dir}"
+          # shellcheck disable=SC2086
+          git push $_FORCE_OPTION $_TAGS "${target_repo}" "${UPSTREAM_BRANCH}:${TARGET_BRANCH}"
+          cd ..
+          rm -rf "${upstream_dir}"
