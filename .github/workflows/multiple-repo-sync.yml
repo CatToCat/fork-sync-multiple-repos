@@ -14,6 +14,7 @@ jobs:
     strategy:
       matrix:
         repo:
+          - { upstream: "OrekiYuta/sstv-codec", target: "CatToCat/sstv-codec", upstream_branch: "main", target_branch: "main" }
           - { upstream: "OrekiYuta/au99-price", target: "CatToCat/au99-price", upstream_branch: "main", target_branch: "main" }
           - { upstream: "OrekiYuta/ca-token-telemetry", target: "CatToCat/ca-token-telemetry", upstream_branch: "main", target_branch: "main" }
           - { upstream: "OrekiYuta/v2sub-to-clash", target: "CatToCat/v2sub-to-clash", upstream_branch: "main", target_branch: "main" }
